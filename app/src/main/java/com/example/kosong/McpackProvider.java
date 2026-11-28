@@ -59,7 +59,7 @@ public class McpackProvider extends ContentProvider {
 
         File file = new File(getContext().getCacheDir(), fileName);
 
-        if (!file.exists()) return null;
+        if (!file.exists() || !file.isFile()) return null;
 
         MatrixCursor cursor = new MatrixCursor(
             new String[] {
