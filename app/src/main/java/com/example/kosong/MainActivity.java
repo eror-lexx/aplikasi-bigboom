@@ -4,9 +4,7 @@ package com.example.kosong;
 import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
-import android.content.ContentValues;
 import android.database.Cursor;
-import android.database.MatrixCursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
@@ -27,6 +25,7 @@ public class MainActivity extends Activity {
 
     private TextView fileNameText;
     private Button importButton;
+
     private Uri selectedUri;
     private String selectedName;
 
@@ -108,11 +107,7 @@ public class MainActivity extends Activity {
 
         try {
             cursor = getContentResolver().query(
-                uri,
-                null,
-                null,
-                null,
-                null
+                uri, null, null, null, null
             );
 
             if (cursor != null && cursor.moveToFirst()) {
@@ -132,13 +127,11 @@ public class MainActivity extends Activity {
     }
 
     private File copyToCache(Uri uri) throws IOException {
-        String fileName = selectedName;
-
-        if (fileName == null) {
+        if (selectedName == null) {
             throw new IOException("Nama file tidak ditemukan");
         }
 
-        File outputFile = new File(getCacheDir(), fileName);
+        File outputFile = new File(getCacheDir(), selectedName);
 
         try (
             InputStream input = getContentResolver().openInputStream(uri);
@@ -160,25 +153,25 @@ public class MainActivity extends Activity {
     }
 
     private void importToMinecraft() {
-        if (selectedUri == null) return;
+        if (selectedUri == null || selectedName == null) {
+            Toast.makeText(this, "Pilih file terlebih dahulu", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
         try {
             File file = copyToCache(selectedUri);
 
-            Uri contentUri = Uri.parse(
-                "content://" + getPackageName() + ".mcpackprovider/" + file.getName()
-            );
+            Uri contentUri = new Uri.Builder()
+                .scheme("content")
+                .authority(getPackageName() + ".mcpackprovider")
+                .appendPath(file.getName())
+                .build();
 
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(contentUri, "application/octet-stream");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
-            Intent chooser = Intent.createChooser(
-                intent,
-                "Open MCpack with"
-            );
-
-            startActivity(chooser);
+            startActivity(Intent.createChooser(intent, "Open with"));
 
         } catch (Exception e) {
             Toast.makeText(
